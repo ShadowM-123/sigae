@@ -34,7 +34,7 @@ function semilla() {
   const familias = [
     { id: 'fam-mendoza', nombre_familia: 'Familia Mendoza Aguirre', dia_de_pago: Math.min(28, Number(dia(5).slice(8))), monto_mensual: 6500, notas: '' },
     { id: 'fam-torres', nombre_familia: 'Familia Torres Villalobos', dia_de_pago: 1, monto_mensual: 6500, notas: '' },
-    { id: 'fam-gaytan', nombre_familia: 'Familia Gaytán Reyes', dia_de_pago: 15, monto_mensual: 7200, notas: 'Pagan por transferencia.' },
+    { id: 'fam-gaytan', nombre_familia: 'Familia Gaytán Reyes', dia_de_pago: 15, dia_de_pago_2: 30, monto_mensual: 3600, notas: 'Pagan por transferencia, cada quincena.' },
   ];
   const familia_tutores = [
     { familia_id: 'fam-mendoza', perfil_id: P.f1, parentesco: 'Madre' }, { familia_id: 'fam-mendoza', perfil_id: P.f1b, parentesco: 'Padre' },

@@ -139,14 +139,20 @@ export async function borrarEvento(id) { return ok(await db.from('eventos').dele
 export async function guardarFamilia(f) { return guardarPorId('familias', f); }
 export async function guardarPago(p) { return guardarPorId('pagos', p); }
 export async function borrarPago(id) { return ok(await db.from('pagos').delete().eq('id', id)); }
-/** Crea los pagos que falten para los próximos `meses` meses según el día de pago de la familia. */
+/** Crea los pagos que falten para los próximos `meses` meses según el día (o los dos días, si paga quincenal) de pago de la familia.
+    Si el mes no tiene ese día (p. ej. 30 en febrero), el pago cae el último día del mes. */
 export async function generarPagos(fam, meses = 3) {
-  if (!fam.dia_de_pago) return [];
-  const existentes = await pagosDe(fam.id); const hoy = new Date(hoyIso() + 'T12:00:00'); const nuevos = [];
+  const dias = [fam.dia_de_pago, fam.dia_de_pago_2].filter(Boolean).sort((a, b) => a - b);
+  if (!dias.length) return [];
+  const existentes = await pagosDe(fam.id); const hoy = hoyIso(); const [y0, m0] = hoy.split('-').map(Number); const nuevos = [];
   for (let i = 0; i < meses; i++) {
-    const d = new Date(hoy.getFullYear(), hoy.getMonth() + i, Math.min(fam.dia_de_pago, 28), 12); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); const iso = d.toISOString().slice(0, 10);
-    if (iso < hoyIso() && i === 0) continue;
-    if (!existentes.some(p => p.fecha_vencimiento.slice(0, 7) === iso.slice(0, 7))) nuevos.push({ familia_id: fam.id, fecha_vencimiento: iso, monto: fam.monto_mensual, estado: 'pendiente' });
+    const base = new Date(y0, m0 - 1 + i, 1); const y = base.getFullYear(), m = base.getMonth(); const ultimo = new Date(y, m + 1, 0).getDate();
+    for (const dPago of dias) {
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(Math.min(dPago, ultimo)).padStart(2, '0')}`;
+      if (iso < hoy || nuevos.some(p => p.fecha_vencimiento === iso)) continue;
+      const yaExiste = dias.length === 1 ? existentes.some(p => p.fecha_vencimiento.slice(0, 7) === iso.slice(0, 7)) : existentes.some(p => p.fecha_vencimiento === iso);
+      if (!yaExiste) nuevos.push({ familia_id: fam.id, fecha_vencimiento: iso, monto: fam.monto_mensual, estado: 'pendiente' });
+    }
   }
   if (nuevos.length) ok(await db.from('pagos').insert(nuevos));
   return nuevos;
